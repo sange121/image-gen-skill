@@ -144,4 +144,5 @@ S3 是唯一允许返工的关口，S4 不通过不得进 S5。
 - `scripts/outpaint_top.py` — 竖构图扩图后把原片按原尺寸贴回中央并羽化消缝，得到满幅 3:2 上幅。
 - `scripts/compose_diptych.py` — 双联画合版：`--palette` 采样配色、`--only-top` 裁上幅 3:2、`--title` 排衬线标题并输出 1800×2400。
 - `scripts/build_contact_sheet.py` — ≥3 张时拼选片图/序列条。
+- `examples/` — 效果示例图与提示词 spec 样例，需要给人看成品或演示批量装配时读。
 - `assets/` — 参考图归档，按 `style_` / `layout_` / `subject_` / `material_` 前缀命名；新增玩法时把定稿视觉基准放这里。

@@ -33,7 +33,7 @@ import os
 import sys
 
 try:
-    from PIL import Image, ImageDraw, ImageFont
+    from PIL import Image, ImageDraw, ImageFilter, ImageFont
 except ImportError:
     sys.exit("需要 Pillow：pip3 install pillow")
 
@@ -76,6 +76,32 @@ def crop_3x2(im, focus=0.5):
     return im.crop((x, 0, x + new_w, h))
 
 
+def fit_3x2(im, mode="cover", paper=(246, 242, 232), focus=0.5):
+    """把图处理成 3:2。
+
+    cover   等比放大后裁切铺满（会切边，主体可能被切到）
+    contain 等比缩小后完整放入，四周补纸色（不裁、不变形，主体完整）
+    blur    主体完整放入，两侧用同一张图的模糊放大版延展（满幅观感，不裁主体）
+    """
+    if mode == "blur":
+        w, h = im.size
+        bg = crop_3x2(im, focus).resize((1200, 800), Image.LANCZOS)
+        bg = bg.filter(ImageFilter.GaussianBlur(26))
+        scale = min(1200 / w, 800 / h)
+        nw, nh = max(1, int(w * scale)), max(1, int(h * scale))
+        bg.paste(im.resize((nw, nh), Image.LANCZOS), ((1200 - nw) // 2, (800 - nh) // 2))
+        return bg
+    if mode == "contain":
+        w, h = im.size
+        scale = min(1200 / w, 800 / h)
+        nw, nh = max(1, int(w * scale)), max(1, int(h * scale))
+        canvas = Image.new("RGB", (1200, 800), paper)
+        canvas.paste(im.resize((nw, nh), Image.LANCZOS),
+                     ((1200 - nw) // 2, (800 - nh) // 2))
+        return canvas
+    return crop_3x2(im, focus)
+
+
 def palette(im, k=6):
     small = im.resize((160, 160))
     q = small.convert("P", palette=Image.ADAPTIVE, colors=k).convert("RGB")
@@ -99,14 +125,72 @@ def draw_title(img, text, x, y, size, tracking, color, font_path):
         x += d.textlength(ch, font=font) + tracking
 
 
+def verify_split(path, tol=0.03):
+    """检查一张图是不是合格的双联画：有无横向分界、是否在 50%、上下两半是否同质。"""
+    try:
+        im = Image.open(path).convert("RGB")
+    except Exception as exc:
+        sys.exit(f"读不到文件: {exc}")
+    w, h = im.size
+    SW, SH = 200, 300
+    small = im.resize((SW, SH))
+    px = small.load()
+
+    def row_diff(y):
+        s = 0
+        for x in range(0, SW, 2):
+            a, b = px[x, y], px[x, y - 1]
+            s += abs(a[0] - b[0]) + abs(a[1] - b[1]) + abs(a[2] - b[2])
+        return s / ((SW / 2) * 3)
+
+    band = [(row_diff(y), y) for y in range(int(SH * 0.25), int(SH * 0.75))]
+    peak, seam_y = max(band)
+    seam = seam_y / SH
+
+    def richness(y0, y1):
+        seen = set()
+        for y in range(y0, y1, 2):
+            for x in range(0, SW, 2):
+                r, g, b = px[x, y]
+                seen.add((r // 32, g // 32, b // 32))
+        return len(seen)
+
+    top_rich = richness(0, max(2, seam_y - 2))
+    bot_rich = richness(min(SH - 2, seam_y + 2), SH)
+
+    print(f"尺寸 {w}x{h}  比例 {w/h:.3f}")
+    print(f"分界位置 {seam*100:.1f}%  （横向亮度跳变 {peak:.1f}）")
+    print(f"上半色块数 {top_rich}  下半色块数 {bot_rich}")
+
+    ok = True
+    if abs(w / h - 0.75) > 0.02:
+        print(f"[FAIL] 比例 {w/h:.3f} 不是 3:4，不是双联画规格")
+        ok = False
+    if peak < 8:
+        print("[FAIL] 几乎看不到横向分界，这张图没有分屏")
+        ok = False
+    elif abs(seam - 0.5) > tol:
+        print(f"[FAIL] 分界不在 50%，偏了 {(seam-0.5)*100:+.1f}%")
+        ok = False
+    if ok and bot_rich > top_rich * 2:
+        print("[WARN] 下半比上半更丰富，两半可能接反了（网点应在下）")
+    print("结论：" + ("合格" if ok else "不合格，需重做"))
+    return 0 if ok else 1
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--top", required=True)
+    ap.add_argument("--top", default="")
+    ap.add_argument("--verify", default="", help="验版：检查指定图是否为合格双联画")
     ap.add_argument("--bottom", default="")
     ap.add_argument("--out", default="diptych.png")
     ap.add_argument("--size", default="1800x2400")
     ap.add_argument("--focus", type=float, default=0.5)
     ap.add_argument("--only-top", default="")
+    ap.add_argument("--fit-top", default="cover", choices=["cover", "contain", "blur"],
+                    help="上幅：cover 裁切铺满，contain 完整放入补纸色，blur 完整放入+两侧模糊延展")
+    ap.add_argument("--fit-bottom", default="cover", choices=["cover", "contain"],
+                    help="下幅：cover 等比裁切（默认，防变形），contain 完整放入")
     ap.add_argument("--palette", action="store_true")
     ap.add_argument("--title", default="")
     ap.add_argument("--title-x", type=int, default=120)
@@ -117,6 +201,12 @@ def main():
     ap.add_argument("--paper", default="#F6F2E8")
     ap.add_argument("--font", default="")
     args = ap.parse_args()
+
+    if args.verify:
+        sys.exit(verify_split(args.verify))
+
+    if not args.top:
+        sys.exit("缺少 --top（上幅原片），或改用 --verify / --palette")
 
     try:
         top_src = Image.open(args.top).convert("RGB")
@@ -129,7 +219,7 @@ def main():
             print(f"#{c[0]:02X}{c[1]:02X}{c[2]:02X}  {ratio*100:4.1f}%  {tag}")
         return
 
-    top = crop_3x2(top_src, args.focus)
+    top = fit_3x2(top_src, args.fit_top, hex2rgb(args.paper), args.focus)
 
     if args.only_top:
         top.save(args.only_top)
@@ -153,7 +243,8 @@ def main():
 
     half = H // 2
     top_r = top.resize((W, half), Image.LANCZOS)
-    bot_r = bottom_src.resize((W, half), Image.LANCZOS)
+    # 下幅先按 3:2 处理再缩放，避免比例不符时被拉伸变形
+    bot_r = fit_3x2(bottom_src, args.fit_bottom, hex2rgb(args.paper)).resize((W, half), Image.LANCZOS)
 
     canvas = Image.new("RGB", (W, H), hex2rgb(args.paper))
     canvas.paste(top_r, (0, 0))

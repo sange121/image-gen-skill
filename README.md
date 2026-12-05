@@ -30,7 +30,7 @@ image-gen-skill/
 │   └── halftone-diptych.md       # 网点双联画全套规则（3:4 上下分屏）
 ├── scripts/
 │   ├── assemble_prompts.py       # 按变量表批量生成提示词
-│   ├── compose_diptych.py        # 双联画合版：裁上幅、排标题、出 1800×2400
+│   ├── compose_diptych.py        # 双联画：裁上幅、排标题、出 1800×2400、--verify 验版
 │   └── build_contact_sheet.py    # 多图拼选片图 / 序列条
 ├── LICENSE                       # MIT
 └── README.md                     # 本文件
@@ -102,6 +102,8 @@ python3 scripts/assemble_prompts.py spec.json --pretty
 
 | 现象 | 原因 | 做法 |
 | --- | --- | --- |
+| 出图没有分屏 | 只生成了下幅就交付 | 走合版或一次成图，`--verify` 过了再交 |
+| 主体被拉宽 / 压扁 | 竖构图原片被拉伸填 3:2 | 先 `--only-top` 裁 3:2，或直接走脚本合版 |
 | 一套图不像一套 | 每张各自文生图 | 首图定稿后，逐张参考首图 |
 | 风格说变就变 | 风格词写在段尾 | 风格词提到第 1 句最前 |
 | 提示词越长越崩 | 主体段被稀释 | 主体段砍到 40 字内 |

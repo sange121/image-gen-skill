@@ -2,7 +2,7 @@
 
 把一句「想做点什么图」的模糊想法，变成一套能反复复用的成图流水线。
 
-**MIT 许可**，随便用、随便改、可商用，保留版权声明即可。适用于任何支持 Skill 目录的 AI Agent（Claude Code、Codex、Cursor 等），模型侧默认按 Seedream 5.5 调用，换成其他出图接口只需改「模型调用」一节。
+**MIT 许可**，随便用、随便改、可商用，保留版权声明即可。适用于任何支持 Skill 目录的 AI Agent（Claude Code、Codex、Cursor 等），图片模型默认 Seedream 5.0 Flash，追求更高精度时切 5.5，换成其他出图接口只需改「模型调用」一节。
 
 ## 这是什么
 

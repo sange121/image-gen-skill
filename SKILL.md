@@ -66,12 +66,14 @@ S3 是唯一允许返工的关口，S4 不通过不得进 S5。
 
 ## 模型调用
 
+**默认模型：Seedream 5.0 Flash（`model_version: seedream_5.0_flash`）。** 所有出图与改图先按它跑，速度与成本优先；只有下面两种情况才升级到 `seedream_5.5`：客户明确要更高质量、或 5.0 Flash 连续两次没做出要求的网点/文字精度。换模型要在交付时用一句话说明原因。
+
 | 场景 | 工具 | 关键参数 |
 | --- | --- | --- |
-| 无参考图，从零构图 | `image_gen` | `model_version: seedream_5.5`，按比例表传 `width`/`height` |
-| 有参考图 / 保主体 / 保构图 | `image_edit` | `image_reference_url_list` ≤10，宽高**保持原图比例** |
-| 系列换变量、锁风格 | `image_edit` | 以首图作参考，提示词只写变化点 |
-| 局部改（换道具、去水印、补手） | `image_edit` | 原图比例，只写被改区域，其余写「保持不变」 |
+| 无参考图，从零构图 | `image_gen` | `model_version: seedream_5.0_flash`（默认），按比例表传 `width`/`height` |
+| 有参考图 / 保主体 / 保构图 | `image_edit` | `model_version: seedream_5.0_flash`，`image_reference_url_list` ≤10，宽高**保持原图比例** |
+| 系列换变量、锁风格 | `image_edit` | `seedream_5.0_flash`，以首图作参考，提示词只写变化点 |
+| 局部改（换道具、去水印、补手） | `image_edit` | `seedream_5.0_flash`，原图比例，只写被改区域，其余写「保持不变」 |
 
 调用纪律：
 

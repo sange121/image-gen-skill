@@ -31,6 +31,7 @@ image-gen-skill/
 ├── scripts/
 │   ├── assemble_prompts.py       # 按变量表批量生成提示词
 │   ├── compose_diptych.py        # 双联画：裁上幅、排标题、出 1800×2400、--verify 验版
+│   ├── outpaint_top.py           # 竖构图扩图后把原片贴回中央，羽化消缝
 │   └── build_contact_sheet.py    # 多图拼选片图 / 序列条
 ├── LICENSE                       # MIT
 └── README.md                     # 本文件

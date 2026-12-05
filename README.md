@@ -26,9 +26,11 @@ image-gen-skill/
 │   ├── play-card.md              # 玩法卡字段、变量轴枚举写法
 │   ├── prompt-assembly.md        # 五段式模板、变量锚点、分屏色块映射
 │   ├── visual-spec.md            # 比例表、构图/光影/材质、负向库、验收清单
-│   └── play-cases.md             # 6 个成品玩法案例 + 提示词骨架
+│   ├── play-cases.md             # 7 个成品玩法案例 + 提示词骨架
+│   └── halftone-diptych.md       # 网点双联画全套规则（3:4 上下分屏）
 ├── scripts/
 │   ├── assemble_prompts.py       # 按变量表批量生成提示词
+│   ├── compose_diptych.py        # 双联画合版：裁上幅、排标题、出 1800×2400
 │   └── build_contact_sheet.py    # 多图拼选片图 / 序列条
 ├── LICENSE                       # MIT
 └── README.md                     # 本文件
@@ -50,6 +52,18 @@ cp -r image-gen-skill ~/.claude/skills/      # 换成你自己的 Skill 目录
 ```bash
 pip3 install pillow
 ```
+
+## 内置玩法
+
+| 玩法 | 一句话 | 规则 |
+| --- | --- | --- |
+| 网点双联画 | 上幅原片，下幅网点艺术，3:4 上下各半 | [halftone-diptych.md](references/halftone-diptych.md) |
+| 宠物手办化 | 活物装进透明包装盒 | play-cases #1 |
+| 逐帧吃掉 | 一整块食物被一口口吃完 | play-cases #2 |
+| 职业换装 | 同一只猫 × 6 种职业装 | play-cases #3 |
+| 年代迁移 | 同一街景被 4 个年代拍到 | play-cases #4 |
+| 分屏食物巧合 | 宠物色块与真实食物天然对上 | play-cases #5 |
+| 渐变崩解 | 物件 5 帧内从完好到碎尽 | play-cases #6 |
 
 ## 快速上手
 

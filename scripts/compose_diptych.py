@@ -8,6 +8,9 @@
     # 采样配色，供提示词里两个网点圆取色
     python3 compose_diptych.py --top photo.jpg --palette
 
+    # 已合成的双联画补排标题（单轮单图直出后用）
+    python3 compose_diptych.py --title-on diptych.jpg --title "FIRST SUMMER" --out titled.jpg
+
     # 正式合版
     python3 compose_diptych.py --top top3x2.png --bottom art.png \
         --out diptych.png --title "FIRST SUMMER"
@@ -134,6 +137,36 @@ def draw_title(img, text, x, y, size, tracking, color, font_path):
         x += d.textlength(ch, font=font) + tracking
 
 
+def detect_seam(img):
+    """返回分界线的纵向比例（0-1），用于给已合成的双联画补排标题。"""
+    SW, SH = 200, 300
+    px = img.resize((SW, SH)).load()
+
+    def row_diff(y):
+        s = 0
+        for x in range(0, SW, 2):
+            a, b = px[x, y], px[x, y - 1]
+            s += abs(a[0] - b[0]) + abs(a[1] - b[1]) + abs(a[2] - b[2])
+        return s / ((SW / 2) * 3)
+
+    band = [(row_diff(y), y) for y in range(int(SH * 0.25), int(SH * 0.75))]
+    return max(band)[1] / SH
+
+
+def title_on(img_path, out_path, text, seam, x, y, size, tracking, color, font_path,
+             auto_size=True):
+    """给一张已经分好屏的双联画，在下半幅留白处补排标题。"""
+    img = Image.open(img_path).convert("RGB")
+    W, H = img.size
+    seam_y = int(H * (seam if seam else detect_seam(img)))
+    if auto_size:
+        size = max(14, round(30 * W / 1800))
+    draw_title(img, text, x, seam_y + y, size, tracking, hex2rgb(color), font_path)
+    img.save(out_path, "JPEG", quality=95) if out_path.lower().endswith((".jpg", ".jpeg")) \
+        else img.save(out_path)
+    print(f"OK {out_path} {W}x{H} 分界={seam_y/H*100:.1f}% 标题={text}")
+
+
 def verify_split(path, tol=0.03):
     """检查一张图是不是合格的双联画：有无横向分界、是否在 50%、上下两半是否同质。"""
     try:
@@ -191,6 +224,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--top", default="")
     ap.add_argument("--verify", default="", help="验版：检查指定图是否为合格双联画")
+    ap.add_argument("--title-on", default="",
+                    help="给已合成的双联画补排标题（单轮单图直出后的后补路径）")
+    ap.add_argument("--seam", type=float, default=0.0,
+                    help="分界线纵向比例，0=自动检测")
     ap.add_argument("--bottom", default="")
     ap.add_argument("--out", default="diptych.png")
     ap.add_argument("--size", default="1800x2400")
@@ -210,6 +247,15 @@ def main():
     ap.add_argument("--paper", default="#F6F2E8")
     ap.add_argument("--font", default="")
     args = ap.parse_args()
+
+    if args.title_on:
+        if not args.title:
+            sys.exit("--title-on 需要同时给 --title")
+        fp = find_font(args.font)
+        title_on(args.title_on, args.out, args.title, args.seam,
+                 args.title_x, args.title_y, args.title_size, args.tracking,
+                 args.title_color, fp)
+        sys.exit(0)
 
     if args.verify:
         sys.exit(verify_split(args.verify))

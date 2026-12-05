@@ -79,10 +79,19 @@ def crop_3x2(im, focus=0.5):
 def fit_3x2(im, mode="cover", paper=(246, 242, 232), focus=0.5):
     """把图处理成 3:2。
 
+    auto    轻微裁切（损失 ≤20%）时走 cover，否则走 blur 完整保留（默认）
     cover   等比放大后裁切铺满（会切边，主体可能被切到）
     contain 等比缩小后完整放入，四周补纸色（不裁、不变形，主体完整）
     blur    主体完整放入，两侧用同一张图的模糊放大版延展（满幅观感，不裁主体）
     """
+    if mode == "auto":
+        w, h = im.size
+        ratio = w / h
+        # 需要裁掉的边不足 20% 才算「轻微裁切」，否则改走完整保留
+        loss = 1 - min(ratio, 1.5) / max(ratio, 1.5)
+        mode = "cover" if loss <= 0.20 else "blur"
+        print(f"[fit-top] 原图比例 {ratio:.2f}，需裁 {loss*100:.0f}% → 走 {mode}")
+
     if mode == "blur":
         w, h = im.size
         bg = crop_3x2(im, focus).resize((1200, 800), Image.LANCZOS)
@@ -187,8 +196,8 @@ def main():
     ap.add_argument("--size", default="1800x2400")
     ap.add_argument("--focus", type=float, default=0.5)
     ap.add_argument("--only-top", default="")
-    ap.add_argument("--fit-top", default="cover", choices=["cover", "contain", "blur"],
-                    help="上幅：cover 裁切铺满，contain 完整放入补纸色，blur 完整放入+两侧模糊延展")
+    ap.add_argument("--fit-top", default="auto", choices=["auto", "cover", "contain", "blur"],
+                    help="上幅：auto 轻微裁切或完整保留（默认），cover 裁切铺满，contain 补纸色，blur 模糊延展")
     ap.add_argument("--fit-bottom", default="cover", choices=["cover", "contain"],
                     help="下幅：cover 等比裁切（默认，防变形），contain 完整放入")
     ap.add_argument("--palette", action="store_true")
